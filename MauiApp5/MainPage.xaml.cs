@@ -3,13 +3,25 @@
     public partial class MainPage : ContentPage
     {
         private string currentUrl = "https://piccindia.com/?s=mobile&o=ios&v=1.0.0"; // Your default site
+        private bool hasInitialized;
 
         public MainPage()
         {
             InitializeComponent();
-            LoadWebContent();
         }
 
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
+
+            if (hasInitialized)
+            {
+                return;
+            }
+
+            hasInitialized = true;
+            LoadWebContent();
+        }
 
         private void LoadWebContent()
         {
@@ -93,8 +105,23 @@
         {
             var url = e.Url;
 
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                return;
+            }
+
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                return;
+            }
+
+            if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            {
+                return;
+            }
+
             // Example: allow your own domain to load internally
-            if (!url.Contains("piccindia.com"))
+            if (!uri.Host.Contains("piccindia.com", StringComparison.OrdinalIgnoreCase))
             {
                 e.Cancel = true; // stop loading in WebView
 
@@ -103,7 +130,7 @@
                 {
                     try
                     {
-                        await Launcher.Default.OpenAsync(new Uri(url));
+                        await Launcher.Default.OpenAsync(uri);
                     }
                     catch (Exception ex)
                     {
