@@ -29,43 +29,52 @@ jobs:
           dotnet-version: '10.0.402'
 
 
-      # 3. Install .NET 10 MAUI iOS workload
+
+      # 3. Fix manifest conflict and install .NET 10 MAUI
       - name: Install MAUI iOS workload
         shell: bash
         run: |
           set -euo pipefail
 
-          echo "Checking Xcode version..."
+          echo "Checking Xcode..."
           xcodebuild -version
 
           echo "Checking .NET SDK..."
           dotnet --version
           dotnet --list-sdks
 
-          echo "Removing only the conflicting .NET 11 Emscripten manifest..."
+          echo "Removing conflicting .NET 11 SDK manifests..."
 
-          CONFLICTING_MANIFEST="$HOME/.dotnet/sdk-manifests/11.0.100/microsoft.net.workload.emscripten.net10"
+          MANIFEST_DIR="$HOME/.dotnet/sdk-manifests/11.0.100"
 
-          if [ -d "$CONFLICTING_MANIFEST" ]; then
-            rm -rf "$CONFLICTING_MANIFEST"
-            echo "Conflicting manifest removed."
+          if [ -d "$MANIFEST_DIR" ]; then
+            rm -rf "$MANIFEST_DIR"
+            echo "Removed conflicting manifest directory."
           else
-            echo "Conflicting manifest not present."
+            echo "No conflicting .NET 11 manifests found."
           fi
 
-          echo "Installing .NET 10 MAUI iOS workload..."
+          echo "Verifying conflict is removed..."
 
-          dotnet workload install maui-ios \
+          if [ -d "$MANIFEST_DIR" ]; then
+            echo "ERROR: .NET 11 manifests still exist."
+            exit 1
+          fi
+
+          echo "Installing .NET 10 MAUI workload 10.0.402.1..."
+
+          dotnet workload install maui \
             --version 10.0.402.1 \
             --skip-manifest-update
 
-          echo "Verifying installed workloads..."
+          echo "Checking installed workloads..."
           dotnet workload list
 
-          echo "Verifying .NET information..."
+          echo "Checking .NET SDK information..."
           dotnet --info
 
-          echo "MAUI iOS workload installation completed."
+          echo "MAUI workload installation successful."
+
 
     
       # 4. Install Apple signing certificate
