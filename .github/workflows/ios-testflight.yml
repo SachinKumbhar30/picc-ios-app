@@ -64,7 +64,6 @@ jobs:
           echo "Installing .NET 10 MAUI workload 10.0.402.1..."
 
           dotnet workload install maui \
-            --version 10.0.402.1 \
             --skip-manifest-update
 
           echo "Checking installed workloads..."
