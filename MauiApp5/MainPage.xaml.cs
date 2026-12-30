@@ -4,10 +4,18 @@
     {
         private string currentUrl = "https://piccindia.com/?s=mobile&o=ios&v=1.0.0"; // Your default site
         private bool hasInitialized;
+        private Exception? startupException;
 
         public MainPage()
         {
-            InitializeComponent();
+            try
+            {
+                InitializeComponent();
+            }
+            catch (Exception exception)
+            {
+                startupException = exception;
+            }
         }
 
         protected override void OnAppearing()
@@ -20,7 +28,55 @@
             }
 
             hasInitialized = true;
-            LoadWebContent();
+            if (startupException is not null)
+            {
+                ShowException("Page initialization failed", startupException);
+                return;
+            }
+
+            TryLoadWebContent();
+        }
+
+        private void TryLoadWebContent()
+        {
+            try
+            {
+                LoadWebContent();
+            }
+            catch (Exception exception)
+            {
+                ShowException("Web content initialization failed", exception);
+            }
+        }
+
+        private void ShowException(string title, Exception exception)
+        {
+            var details = exception.ToString();
+            if (details.Length > 4000)
+            {
+                details = details[..4000] + "\n... (details truncated)";
+            }
+
+            Content = new ScrollView
+            {
+                Content = new Label
+                {
+                    Text = $"{title}\n\n{details}",
+                    Padding = 24,
+                    VerticalOptions = LayoutOptions.Start
+                }
+            };
+
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                try
+                {
+                    await DisplayAlert(title, details, "OK");
+                }
+                catch
+                {
+                }
+            });
         }
 
         private void LoadWebContent()
@@ -69,13 +125,19 @@
 
         private void OnReloadClicked(object sender, EventArgs e)
         {
-            LoadWebContent(); // Re-checks connectivity
+            TryLoadWebContent();
         }
 
         private void OnRefresh(object sender, EventArgs e)
         {
-            LoadWebContent(); // Same logic as reload
-            RefreshControl.IsRefreshing = false;
+            try
+            {
+                TryLoadWebContent();
+            }
+            finally
+            {
+                RefreshControl.IsRefreshing = false;
+            }
         }
 
         private void OnWebViewNavigated(object sender, WebNavigatedEventArgs e)
